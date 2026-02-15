@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Coinbox • Admin Panel</title>
+  
+  <!-- Fonts & Icons -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@600;700;800&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+  
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: #F8F9FF;
+      font-family: 'Inter', sans-serif;
+      color: #111;
+      line-height: 1.5;
+      padding: 20px 16px 40px;
+    }
+
+    h1, h2, h3, h4 {
+      font-family: 'Poppins', sans-serif;
+      font-weight: 600;
+    }
+
+    :root {
+      --violet: #6A5CFF;
+      --violet-light: #8E7CFF;
+      --violet-soft: #EDE9FF;
+      --gold: #F5C542;
+      --gold-soft: #FFF3D6;
+      --white-glass: rgba(255, 255, 255, 0.92);
+      --shadow: 0 12px 28px rgba(106, 92, 255, 0.15);
+      --radius-card: 32px;
+      --radius-btn: 26px;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(20px);
+      border-radius: var(--radius-card);
+      padding: 24px 22px;
+      box-shadow: var(--shadow);
+      border: 0.5px solid rgba(255, 255, 255, 0.8);
+      margin-bottom: 24px;
+    }
+
+    .violet-gradient {
+      background: linear-gradient(145deg, #6A5CFF, #8E7CFF);
+      color: white;
+    }
+
+    .gold-badge {
+      background: var(--gold-soft);
+      color: #7A5C00;
+      padding: 6px 18px;
+      border-radius: 40px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      border: none;
+      background: transparent;
+      font-family: 'Inter', sans-serif;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.1s ease;
+      border-radius: var(--radius-btn);
+      padding: 14px 24px;
+      font-size: 15px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary {
+      background: linear-gradient(145deg, #6A5CFF, #8E7CFF);
+      color: white;
+      box-shadow: 0 10px 20px rgba(106,92,255,0.3);
+    }
+    .btn-outline {
+      background: transparent;
+      border: 2px solid #6A5CFF;
+      color: #6A5CFF;
+    }
+    .btn-success {
+      background: #2E7D32;
+      color: white;
+    }
+    .btn-danger {
+      background: #E53935;
+      color: white;
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .stat-card {
+      background: white;
+      border-radius: 28px;
+      padding: 20px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      box-shadow: 0 8px 16px rgba(106,92,255,0.08);
+    }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 16px 0;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .setting-row input, .setting-row select {
+      padding: 12px 18px;
+      border-radius: 30px;
+      border: 1px solid #E2E2F0;
+      font-size: 15px;
+      background: white;
+      width: 200px;
+    }
+
+    .toggle-switch {
+      width: 56px;
+      height: 30px;
+      background: #ddd;
+      border-radius: 40px;
+      position: relative;
+      cursor: pointer;
+      transition: 0.1s;
+    }
+    .toggle-switch.active { background: #6A5CFF; }
+    .toggle-slider {
+      width: 26px;
+      height: 26px;
+      background: white;
+      border-radius: 50%;
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      transition: 0.1s;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+    }
+    .toggle-switch.active .toggle-slider { left: 28px; }
+
+    .task-item, .user-item, .redeem-item {
+      background: white;
+      border-radius: 24px;
+      padding: 18px;
+      margin-bottom: 12px;
+      border: 0.5px solid #EDE9FF;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 32px 0 20px;
+      font-size: 24px;
+    }
+
+    .tab-container {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+    .tab {
+      padding: 12px 24px;
+      border-radius: 40px;
+      background: white;
+      border: 1px solid #EDE9FF;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .tab.active {
+      background: #6A5CFF;
+      color: white;
+      border-color: #6A5CFF;
+    }
+
+    .time-input {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .time-input input {
+      width: 80px;
+      text-align: center;
+    }
+
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.4);
+      backdrop-filter: blur(8px);
+      align-items: center;
+      justify-content: center;
+      z-index: 2000;
+    }
+    .modal-content {
+      background: white;
+      border-radius: 48px;
+      padding: 36px;
+      max-width: 400px;
+      width: 90%;
+    }
+  </style>
+</head>
+<body>
+
+  <div style="max-width: 800px; margin: 0 auto;">
+
+    <!-- Header -->
+    <div class="card violet-gradient" style="display: flex; justify-content: space-between; align-items: center;">
+      <div>
+        <h1 style="color: white; font-size: 32px;">Coinbox Admin</h1>
+        <span style="background: rgba(255,255,255,0.2); padding: 6px 18px; border-radius: 40px;">Full Control</span>
+      </div>
+      <div style="background: rgba(255,255,255,0.2); padding: 16px; border-radius: 28px;">
+        <i class="fas fa-crown" style="font-size: 40px; color: #F5C542;"></i>
+      </div>
+    </div>
+
+    <!-- Dashboard Stats -->
+    <div class="stat-grid">
+      <div class="stat-card">
+        <i class="fas fa-users" style="font-size: 36px; color: #6A5CFF;"></i>
+        <div>
+          <span style="color: #5E5E6A;">Total Users</span>
+          <h2 id="totalUsers" style="font-size: 32px;">0</h2>
+        </div>
+      </div>
+      <div class="stat-card">
+        <i class="fas fa-coins" style="font-size: 36px; color: #F5C542;"></i>
+        <div>
+          <span style="color: #5E5E6A;">Total Coins</span>
+          <h2 id="totalCoins" style="font-size: 32px;">0</h2>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabs for different sections -->
+    <div class="tab-container">
+      <div class="tab active" data-tab="games">🎮 Games</div>
+      <div class="tab" data-tab="bigsmall">🎲 Big/Small Live</div>
+      <div class="tab" data-tab="ads">📺 Ads</div>
+      <div class="tab" data-tab="tasks">📋 Tasks</div>
+      <div class="tab" data-tab="redeem">💰 Redeems</div>
+      <div class="tab" data-tab="users">👥 Users</div>
+    </div>
+
+    <!-- ========== GAMES TAB (Spin & Scratch) ========== -->
+    <div id="gamesTab" class="tab-content">
+      <!-- Spin Settings -->
+      <div class="card">
+        <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 20px;">
+          <i class="fas fa-spinner" style="font-size: 28px; color: #6A5CFF;"></i>
+          <h2 style="font-size: 22px;">🎡 Spin Wheel</h2>
+          <div id="spinToggle" class="toggle-switch active" style="margin-left: auto;">
+            <div class="toggle-slider"></div>
+          </div>
+        </div>
+        <div class="setting-row">
+          <span>Win Percentage</span>
+          <input type="number" id="spinWinPercent" value="40" min="0" max="100">
+        </div>
+        <div class="setting-row">
+          <span>Reward Coins</span>
+          <input type="number" id="spinReward" value="100">
+        </div>
+        <div class="setting-row">
+          <span>Daily Limit</span>
+          <input type="number" id="spinDailyLimit" value="5">
+        </div>
+        <div class="setting-row">
+          <span>Popup Message</span>
+          <input type="text" id="spinMessage" value="You won +100 coins!">
+        </div>
+        <button id="saveSpinBtn" class="btn btn-primary" style="width: 100%; margin-top: 16px;">
+          <i class="fas fa-save"></i> Update Spin Settings
+        </button>
+      </div>
+
+      <!-- Scratch Settings -->
+      <div class="card">
+        <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 20px;">
+          <i class="fas fa-grip-lines" style="font-size: 28px; color: #6A5CFF;"></i>
+          <h2 style="font-size: 22px;">🎟 Scratch Card</h2>
+          <div id="scratchToggle" class="toggle-switch active" style="margin-left: auto;">
+            <div class="toggle-slider"></div>
+          </div>
+        </div>
+        <div class="setting-row">
+          <span>Win Percentage</span>
+          <input type="number" id="scratchWinPercent" value="30">
+        </div>
+        <div class="setting-row">
+          <span>Reward Coins</span>
+          <input type="number" id="scratchReward" value="50">
+        </div>
+        <div class="setting-row">
+          <span>Daily Limit (fixed 20)</span>
+          <input type="number" id="scratchDailyLimit" value="20" disabled style="background:#f5f5f5;">
+        </div>
+        <div class="setting-row">
+          <span>Popup Message</span>
+          <input type="text" id="scratchMessage" value="You scratched +50 coins!">
+        </div>
+        <button id="saveScratchBtn" class="btn btn-primary" style="width: 100%; margin-top: 16px;">
+          <i class="fas fa-save"></i> Update Scratch Settings
+        </button>
+      </div>
+    </div>
+
+    <!-- ========== BIG/SMALL LIVE CONTROL TAB ========== -->
+    <div id="bigsmallTab" class="tab-content" style="display: none;">
+      <div class="card">
+        <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 24px;">
+          <i class="fas fa-dice" style="font-size: 28px; color: #6A5CFF;"></i>
+          <h2 style="font-size: 22px;">🎲 Live Big/Small Control</h2>
+          <div id="bigsmallToggle" class="toggle-switch" style="margin-left: auto;">
+            <div class="toggle-slider"></div>
+          </div>
+        </div>
+
+        <div style="background: #EDE9FF; border-radius: 40px; padding: 20px; margin-bottom: 20px;">
+          <h3 style="margin-bottom: 16px;">⏱ Set Betting Timer</h3>
+          <div class="time-input">
+            <input type="number" id="minutesInput" value="1" min="1" max="10"> minutes
+            <input type="number" id="secondsInput" value="0" min="0" max="59"> seconds
+          </div>
+          <button id="setTimerBtn" class="btn btn-primary" style="margin-top: 16px; width: 100%;">
+            <i class="fas fa-clock"></i> Start Betting Timer
+          </button>
+        </div>
+
+        <div style="margin: 24px 0;">
+          <h3 style="margin-bottom: 16px;">🎯 Set Winning Result</h3>
+          <div style="display: flex; gap: 12px;">
+            <button id="setBigWinnerBtn" class="btn btn-outline" style="flex: 1; padding: 20px;">BIG</button>
+            <button id="setSmallWinnerBtn" class="btn btn-outline" style="flex: 1; padding: 20px;">SMALL</button>
+          </div>
+        </div>
+
+        <div style="background: #F5F5F5; border-radius: 40px; padding: 16px; margin-top: 16px;">
+          <p><strong>Current Status:</strong> <span id="bigsmallStatus">Disabled</span></p>
+          <p><strong>Timer Ends:</strong> <span id="timerEndDisplay">-</span></p>
+          <p><strong>Current Winner:</strong> <span id="currentWinnerDisplay">-</span></p>
+        </div>
+
+        <div class="setting-row" style="margin-top: 20px;">
+          <span>Min Bet Amount</span>
+          <input type="number" id="minBet" value="10">
+        </div>
+        <div class="setting-row">
+          <span>Max Bet Amount</span>
+          <input type="number" id="maxBet" value="1000">
+        </div>
+        <button id="saveBigsmallSettings" class="btn btn-primary" style="width: 100%; margin-top: 16px;">
+          <i class="fas fa-save"></i> Save Bet Limits
+        </button>
+      </div>
+    </div>
+
+    <!-- ========== ADS TAB ========== -->
+    <div id="adsTab" class="tab-content" style="display: none;">
+      <div class="card">
+        <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 20px;">
+          <i class="fas fa-video" style="font-size: 28px; color: #6A5CFF;"></i>
+          <h2 style="font-size: 22px;">📺 Advertisement Control</h2>
+          <div id="adsToggle" class="toggle-switch active" style="margin-left: auto;">
+            <div class="toggle-slider"></div>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <span>Reward per Ad</span>
+          <input type="number" id="adReward" value="25">
+        </div>
+        <div class="setting-row">
+          <span>Daily Ad Limit</span>
+          <input type="number" id="adDailyLimit" value="30">
+        </div>
+
+        <h3 style="margin: 24px 0 16px;">🖼 Ad Banner</h3>
+        <div class="setting-row">
+          <span>Image URL</span>
+          <input type="url" id="adImageUrl" placeholder="https://example.com/ad.jpg">
+        </div>
+        <div class="setting-row">
+          <span>Click Link URL</span>
+          <input type="url" id="adLinkUrl" placeholder="https://example.com/offer">
+        </div>
+
+        <div id="adPreview" style="margin: 20px 0; border-radius: 24px; overflow: hidden; background: #f0f0f0; padding: 20px; text-align: center;">
+          <p>Ad preview will appear here</p>
+        </div>
+
+        <button id="saveAdBtn" class="btn btn-primary" style="width: 100%;">
+          <i class="fas fa-save"></i> Save Ad Settings
+        </button>
+      </div>
+    </div>
+
+    <!-- ========== TASKS TAB ========== -->
+    <div id="tasksTab" class="tab-content" style="display: none;">
+      <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+          <h2><i class="fas fa-tasks" style="color: #6A5CFF;"></i> Manage Tasks</h2>
+          <button id="addTaskBtn" class="btn btn-outline"><i class="fas fa-plus"></i> Add Task</button>
+        </div>
+        <div id="tasksList"></div>
+      </div>
+    </div>
+
+    <!-- ========== REDEEM TAB ========== -->
+    <div id="redeemTab" class="tab-content" style="display: none;">
+      <div class="card">
+        <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 24px;">
+          <i class="fas fa-exchange-alt" style="font-size: 28px; color: #F5C542;"></i>
+          <h2 style="font-size: 22px;">💰 Redeem Requests</h2>
+          <div id="withdrawToggle" class="toggle-switch active" style="margin-left: auto;">
+            <div class="toggle-slider"></div>
+          </div>
+        </div>
+        <p style="margin-bottom: 16px;">Toggle to enable/disable withdrawals globally</p>
+        <div id="redeemRequestsList"></div>
+      </div>
+    </div>
+
+    <!-- ========== USERS TAB ========== -->
+    <div id="usersTab" class="tab-content" style="display: none;">
+      <div class="card">
+        <h2 style="margin-bottom: 20px;"><i class="fas fa-users" style="color: #6A5CFF;"></i> All Users</h2>
+        <div id="usersList"></div>
+        <button id="refreshUsersBtn" class="btn btn-outline" style="margin-top: 16px; width: 100%;">
+          <i class="fas fa-sync-alt"></i> Refresh Users
+        </button>
+      </div>
+    </div>
+
+    <!-- Sound effect -->
+    <script>
+      function playSound() {
+        try {
+          let ctx = new (window.AudioContext || webkitAudioContext)();
+          let osc = ctx.createOscillator();
+          let gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = 600;
+          gain.gain.value = 0.2;
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.1);
+        } catch(e) {}
+      }
+    </script>
+  </div>
+
+  <script>
+    // ========== FIREBASE INIT ==========
+    const firebaseConfig = {
+      apiKey: "AIzaSyAXrthWQmer0_uvE78ChB7EP2e2hQEn5Qs",
+      authDomain: "coinbox-4e9d2.firebaseapp.com",
+      databaseURL: "https://coinbox-4e9d2-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "coinbox-4e9d2",
+      storageBucket: "coinbox-4e9d2.firebasestorage.app",
+      messagingSenderId: "678346089775",
+      appId: "1:678346089775:web:151649251dd82079222dda"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+    const auth = firebase.auth();
+
+    // Admin authentication
+    auth.signInAnonymously().catch(console.error);
+    let adminUser = null;
+    auth.onAuthStateChanged(user => {
+      if (user) {
+        adminUser = user;
+        loadAllData();
+        setupListeners();
+      }
+    });
+
+    // ========== GLOBAL STATE ==========
+    let config = {
+      spin: { enabled: true, winPercentage: 40, rewardCoins: 100, dailyLimit: 5, popupMessage: "You won +100 coins!" },
+      scratch: { enabled: true, winPercentage: 30, rewardCoins: 50, dailyLimit: 20, popupMessage: "You scratched +50 coins!" },
+      bigsmall: { enabled: false, currentWinner: null, betEndTime: 0, minBet: 10, maxBet: 1000 },
+      ads: { enabled: true, rewardPerAd: 25, dailyLimit: 30, imageUrl: '', linkUrl: '' },
+      withdrawEnabled: true
+    };
+
+    // ========== TAB SWITCHING ==========
+    document.querySelectorAll('.tab').forEach(tab => {
+      tab.addEventListener('click', function() {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        this.classList.add('active');
+        document.querySelectorAll('.tab-content').forEach(content => content.style.display = 'none');
+        document.getElementById(this.dataset.tab + 'Tab').style.display = 'block';
+      });
+    });
+
+    // ========== LOAD ALL DATA & SETUP LISTENERS ==========
+    function loadAllData() {
+      // Stats
+      db.ref('users').on('value', snap => {
+        if (snap.exists()) {
+          let users = snap.val();
+          let totalUsers = Object.keys(users).length;
+          let totalCoins = 0;
+          Object.values(users).forEach(u => totalCoins += (u.coins || 0));
+          document.getElementById('totalUsers').innerText = totalUsers;
+          document.getElementById('totalCoins').innerText = totalCoins;
+        }
+      });
+
+      // Load users list
+      loadUsersList();
+      loadRedeemRequests();
+      loadTasksList();
+    }
+
+    function setupListeners() {
+      // Spin
+      db.ref('config/spin').on('value', snap => {
+        if (snap.exists()) {
+          config.spin = { ...config.spin, ...snap.val() };
+          document.getElementById('spinWinPercent').value = config.spin.winPercentage;
+          document.getElementById('spinReward').value = config.spin.rewardCoins;
+          document.getElementById('spinDailyLimit').value = config.spin.dailyLimit;
+          document.getElementById('spinMessage').value = config.spin.popupMessage || '';
+          const toggle = document.getElementById('spinToggle');
+          config.spin.enabled ? toggle.classList.add('active') : toggle.classList.remove('active');
+        }
+      });
+
+      // Scratch
+      db.ref('config/scratch').on('value', snap => {
+        if (snap.exists()) {
+          config.scratch = { ...config.scratch, ...snap.val() };
+          document.getElementById('scratchWinPercent').value = config.scratch.winPercentage;
+          document.getElementById('scratchReward').value = config.scratch.rewardCoins;
+          document.getElementById('scratchMessage').value = config.scratch.popupMessage || '';
+          const toggle = document.getElementById('scratchToggle');
+          config.scratch.enabled ? toggle.classList.add('active') : toggle.classList.remove('active');
+        }
+      });
+
+      // Big/Small
+      db.ref('config/bigsmall').on('value', snap => {
+        if (snap.exists()) {
+          config.bigsmall = { ...config.bigsmall, ...snap.val() };
+          document.getElementById('minBet').value = config.bigsmall.minBet || 10;
+          document.getElementById('maxBet').value = config.bigsmall.maxBet || 1000;
+          const toggle = document.getElementById('bigsmallToggle');
+          config.bigsmall.enabled ? toggle.classList.add('active') : toggle.classList.remove('active');
+          
+          let status = config.bigsmall.enabled ? 'Active' : 'Disabled';
+          document.getElementById('bigsmallStatus').innerText = status;
+          document.getElementById('currentWinnerDisplay').innerText = config.bigsmall.currentWinner || 'Not set';
+          
+          if (config.bigsmall.betEndTime > Date.now()) {
+            let timeLeft = Math.floor((config.bigsmall.betEndTime - Date.now()) / 1000);
+            document.getElementById('timerEndDisplay').innerText = timeLeft + 's remaining';
+          } else {
+            document.getElementById('timerEndDisplay').innerText = 'No active timer';
+          }
+        }
+      });
+
+      // Ads
+      db.ref('config/ads').on('value', snap => {
+        if (snap.exists()) {
+          config.ads = { ...config.ads, ...snap.val() };
+          document.getElementById('adReward').value = config.ads.rewardPerAd;
+          document.getElementById('adDailyLimit').value = config.ads.dailyLimit;
+          document.getElementById('adImageUrl').value = config.ads.imageUrl || '';
+          document.getElementById('adLinkUrl').value = config.ads.linkUrl || '';
+          const toggle = document.getElementById('adsToggle');
+          config.ads.enabled ? toggle.classList.add('active') : toggle.classList.remove('active');
+          
+          // Update preview
+          let preview = document.getElementById('adPreview');
+          if (config.ads.imageUrl) {
+            preview.innerHTML = `<img src="${config.ads.imageUrl}" style="max-width:100%; border-radius:16px;">`;
+          } else {
+            preview.innerHTML = '<p>No ad image set</p>';
+          }
+        }
+      });
+
+      // Withdraw toggle
+      db.ref('config/withdrawEnabled').on('value', snap => {
+        config.withdrawEnabled = snap.val() === true;
+        const toggle = document.getElementById('withdrawToggle');
+        config.withdrawEnabled ? toggle.classList.add('active') : toggle.classList.remove('active');
+      });
+    }
+
+    // ========== SPIN SAVE ==========
+    document.getElementById('saveSpinBtn').addEventListener('click', () => {
+      db.ref('config/spin').update({
+        winPercentage: parseInt(document.getElementById('spinWinPercent').value),
+        rewardCoins: parseInt(document.getElementById('spinReward').value),
+        dailyLimit: parseInt(document.getElementById('spinDailyLimit').value),
+        popupMessage: document.getElementById('spinMessage').value
+      });
+      playSound();
+    });
+
+    // ========== SCRATCH SAVE ==========
+    document.getElementById('saveScratchBtn').addEventListener('click', () => {
+      db.ref('config/scratch').update({
+        winPercentage: parseInt(document.getElementById('scratchWinPercent').value),
+        rewardCoins: parseInt(document.getElementById('scratchReward').value),
+        dailyLimit: 20,
+        popupMessage: document.getElementById('scratchMessage').value
+      });
+      playSound();
+    });
+
+    // ========== TOGGLES ==========
+    function attachToggle(btnId, path, field) {
+      document.getElementById(btnId).addEventListener('click', function() {
+        let isActive = this.classList.contains('active');
+        if (field) db.ref(path).update({ [field]: !isActive });
+        else db.ref(path).set(!isActive);
+        this.classList.toggle('active');
+        playSound();
+      });
+    }
+    attachToggle('spinToggle', 'config/spin', 'enabled');
+    attachToggle('scratchToggle', 'config/scratch', 'enabled');
+    attachToggle('bigsmallToggle', 'config/bigsmall', 'enabled');
+    attachToggle('adsToggle', 'config/ads', 'enabled');
+    attachToggle('withdrawToggle', 'config/withdrawEnabled', null);
+
+    // ========== BIG/SMALL LIVE CONTROL ==========
+    document.getElementById('setTimerBtn').addEventListener('click', () => {
+      let mins = parseInt(document.getElementById('minutesInput').value) || 0;
+      let secs = parseInt(document.getElementById('secondsInput').value) || 0;
+      let totalMs = (mins * 60 + secs) * 1000;
+      let endTime = Date.now() + totalMs;
+      
+      db.ref('config/bigsmall').update({
+        betEndTime: endTime,
+        enabled: true
+      });
+      playSound();
+      alert(`Betting timer set for ${mins}m ${secs}s`);
+    });
+
+    document.getElementById('setBigWinnerBtn').addEventListener('click', () => {
+      db.ref('config/bigsmall').update({ currentWinner: 'big' });
+      playSound();
+    });
+
+    document.getElementById('setSmallWinnerBtn').addEventListener('click', () => {
+      db.ref('config/bigsmall').update({ currentWinner: 'small' });
+      playSound();
+    });
+
+    document.getElementById('saveBigsmallSettings').addEventListener('click', () => {
+      db.ref('config/bigsmall').update({
+        minBet: parseInt(document.getElementById('minBet').value),
+        maxBet: parseInt(document.getElementById('maxBet').value)
+      });
+      playSound();
+    });
+
+    // ========== ADS SAVE ==========
+    document.getElementById('saveAdBtn').addEventListener('click', () => {
+      db.ref('config/ads').update({
+        rewardPerAd: parseInt(document.getElementById('adReward').value),
+        dailyLimit: parseInt(document.getElementById('adDailyLimit').value),
+        imageUrl: document.getElementById('adImageUrl').value,
+        linkUrl: document.getElementById('adLinkUrl').value,
+        enabled: config.ads.enabled
+      });
+      playSound();
+    });
+
+    // ========== TASKS MANAGEMENT ==========
+    function loadTasksList() {
+      db.ref('tasks').on('value', snap => {
+        let tasks = snap.val() || {};
+        let html = '';
+        Object.entries(tasks).forEach(([id, task]) => {
+          html += `
+            <div class="task-item" data-id="${id}">
+              <div style="display:flex; align-items:center; gap:16px;">
+                <i class="${task.icon || 'fas fa-tasks'}" style="font-size:24px; color:#6A5CFF;"></i>
+                <div>
+                  <span style="font-weight:600;">${task.title}</span>
+                  <span style="display:block; font-size:13px;">${task.subtitle || ''}</span>
+                </div>
+              </div>
+              <div style="display:flex; gap:10px;">
+                <span class="gold-badge">+${task.reward}</span>
+                <button class="btn toggle-task" style="background:${task.enabled ? '#2E7D32' : '#aaa'}; color:white; padding:8px 16px;">${task.enabled ? 'Disable' : 'Enable'}</button>
+                <button class="btn btn-outline delete-task" style="padding:8px;"><i class="fas fa-trash"></i></button>
+              </div>
+            </div>
+          `;
+        });
+        document.getElementById('tasksList').innerHTML = html || '<p>No tasks added yet</p>';
+        
+        // Attach event listeners
+        document.querySelectorAll('.toggle-task').forEach(btn => {
+          btn.addEventListener('click', e => {
+            let taskId = e.target.closest('.task-item').dataset.id;
+            let enabled = e.target.innerText === 'Disable' ? false : true;
+            db.ref(`tasks/${taskId}/enabled`).set(!enabled);
+          });
+        });
+        
+        document.querySelectorAll('.delete-task').forEach(btn => {
+          btn.addEventListener('click', e => {
+            if (confirm('Delete this task?')) {
+              let taskId = e.target.closest('.task-item').dataset.id;
+              db.ref(`tasks/${taskId}`).remove();
+            }
+          });
+        });
+      });
+    }
+
+    document.getElementById('addTaskBtn').addEventListener('click', () => {
+      let title = prompt('Enter task title:');
+      if (!title) return;
+      let reward = prompt('Enter reward coins:', '100');
+      let newKey = db.ref('tasks').push().key;
+      db.ref(`tasks/${newKey}`).set({
+        title: title,
+        subtitle: 'New task',
+        icon: 'fab fa-google',
+        reward: parseInt(reward) || 50,
+        type: 'one-time',
+        enabled: true
+      });
+    });
+
+    // ========== REDEEM REQUESTS ==========
+    function loadRedeemRequests() {
+      db.ref('redeemRequests').orderByChild('status').equalTo('pending').on('value', snap => {
+        if (!snap.exists()) {
+          document.getElementById('redeemRequestsList').innerHTML = '<p>No pending requests</p>';
+          return;
+        }
+        let html = '';
+        snap.forEach(child => {
+          let r = child.val();
+          html += `
+            <div class="redeem-item">
+              <div style="display:flex; justify-content:space-between; width:100%;">
+                <span><strong>${r.userName || 'User'}</strong></span>
+                <span class="gold-badge">${r.coins} coins</span>
+              </div>
+              <div style="display:flex; justify-content:space-between; margin-top:8px;">
+                <span>₹${r.rupay}</span>
+                <button class="btn btn-success mark-paid" data-id="${child.key}" style="padding:8px 20px;">Mark Paid</button>
+              </div>
+            </div>
+          `;
+        });
+        document.getElementById('redeemRequestsList').innerHTML = html;
+        
+        document.querySelectorAll('.mark-paid').forEach(btn => {
+          btn.addEventListener('click', e => {
+            let id = e.target.dataset.id;
+            db.ref(`redeemRequests/${id}/status`).set('paid');
+            playSound();
+          });
+        });
+      });
+    }
+
+    // ========== USERS LIST ==========
+    function loadUsersList() {
+      db.ref('users').once('value', snap => {
+        if (!snap.exists()) {
+          document.getElementById('usersList').innerHTML = '<p>No users yet</p>';
+          return;
+        }
+        let html = '';
+        snap.forEach(child => {
+          let u = child.val();
+          html += `
+            <div class="user-item">
+              <div>
+                <span style="font-weight:600;">${u.name || u.email || 'User'}</span>
+                <span style="display:block; font-size:13px;">${u.email || ''}</span>
+              </div>
+              <div style="display:flex; align-items:center; gap:16px;">
+                <span class="gold-badge">💰 ${u.coins || 0}</span>
+                <button class="btn btn-danger reset-coins" data-uid="${child.key}" style="padding:8px 16px;">Reset</button>
+              </div>
+            </div>
+          `;
+        });
+        document.getElementById('usersList').innerHTML = html;
+        
+        document.querySelectorAll('.reset-coins').forEach(btn => {
+          btn.addEventListener('click', e => {
+            if (confirm('Reset coins to 0?')) {
+              let uid = e.target.dataset.uid;
+              db.ref(`users/${uid}/coins`).set(0);
+              playSound();
+            }
+          });
+        });
+      });
+    }
+
+    document.getElementById('refreshUsersBtn').addEventListener('click', loadUsersList);
+
+    // Sound function
+    function playSound() {
+      try {
+        let ctx = new (window.AudioContext || webkitAudioContext)();
+        let osc = ctx.createOscillator();
+        let gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = 600;
+        gain.gain.value = 0.2;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.1);
+      } catch(e) {}
+    }
+  </script>
+</body>
+</html>
